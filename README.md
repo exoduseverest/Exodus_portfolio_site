@@ -1,4 +1,3 @@
-Plan | Creative Project Naming Ideas
 Exodus Everest — Portfolio
 Data Analyst & Full-Stack Developer · Transforming raw data into digital solutions.
 
