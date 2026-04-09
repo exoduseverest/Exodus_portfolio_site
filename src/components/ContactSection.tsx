@@ -2,18 +2,48 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
+import emailjs from "@emailjs/browser";
+
+const SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID as string;
+const TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID as string;
+const PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY as string;
+
+const initialForm = { name: "", email: "", details: "" };
 
 export default function ContactSection() {
-  const [form, setForm] = useState({ name: "", email: "", details: "" });
+  const [form, setForm] = useState(initialForm);
+  const [sending, setSending] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     if (!form.name.trim() || !form.email.trim() || !form.details.trim()) {
       toast.error("Please fill in all fields.");
       return;
     }
-    toast.success("Message sent! I'll get back to you soon.");
-    setForm({ name: "", email: "", details: "" });
+
+    setSending(true);
+
+    try {
+      await emailjs.send(
+        SERVICE_ID,
+        TEMPLATE_ID,
+        {
+          from_name: form.name.trim(),
+          from_email: form.email.trim(),
+          message: form.details.trim(),
+        },
+        PUBLIC_KEY
+      );
+
+      toast.success("Message sent! I'll get back to you soon.");
+      setForm(initialForm);
+    } catch (error) {
+      console.error("EmailJS error:", error);
+      toast.error("Something went wrong. Please try again or email me directly.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -49,8 +79,10 @@ export default function ContactSection() {
               className="w-full px-4 py-3 rounded-lg bg-card border border-border text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-shadow"
               placeholder="Your name"
               maxLength={100}
+              disabled={sending}
             />
           </div>
+
           <div>
             <label className="block text-sm font-medium mb-2 text-muted-foreground">
               Email
@@ -62,8 +94,10 @@ export default function ContactSection() {
               className="w-full px-4 py-3 rounded-lg bg-card border border-border text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-shadow"
               placeholder="you@email.com"
               maxLength={255}
+              disabled={sending}
             />
           </div>
+
           <div>
             <label className="block text-sm font-medium mb-2 text-muted-foreground">
               Project Details
@@ -75,14 +109,26 @@ export default function ContactSection() {
               className="w-full px-4 py-3 rounded-lg bg-card border border-border text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-shadow resize-none"
               placeholder="Tell me about your project..."
               maxLength={1000}
+              disabled={sending}
             />
           </div>
+
           <button
             type="submit"
-            className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:brightness-110 transition-all"
+            disabled={sending}
+            className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:brightness-110 transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:brightness-100"
           >
-            Send Message
-            <Send size={16} />
+            {sending ? (
+              <>
+                <span className="h-4 w-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin" />
+                Sending…
+              </>
+            ) : (
+              <>
+                Send Message
+                <Send size={16} />
+              </>
+            )}
           </button>
         </motion.form>
       </div>
